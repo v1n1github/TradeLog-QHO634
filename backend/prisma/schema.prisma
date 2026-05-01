@@ -1,0 +1,74 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String
+  role         String   @default("user")  // "admin" or "user"
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  trades              Trade[]
+  evaluationResponses EvaluationResponse[]
+}
+
+model Trade {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date            DateTime
+  instrument      String
+  direction       String   // "Long" or "Short"
+  entryPrice      Float
+  stopLoss        Float
+  takeProfit      Float?
+  riskPercent     Float
+  riskRewardRatio Float?
+  outcome         String   // "Win", "Loss", "Breakeven"
+  actualPnL       Float?
+  ruleAdherence   Boolean  @default(false)
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  reflections Reflection[]
+}
+
+model Reflection {
+  id               Int      @id @default(autoincrement())
+  tradeId          Int
+  trade            Trade    @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  date             DateTime @default(now())
+  emotionalState   String?
+  whatWentWell     String?
+  whatCouldImprove String?
+  lessonLearned    String?
+  createdAt        DateTime @default(now())
+}
+
+model EvaluationResponse {
+  id                    Int      @id @default(autoincrement())
+  userId                Int?
+  user                  User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  easeOfUse             Int      // 1-5
+  helpfulnessForRisk    Int      // 1-5
+  clarityOfDashboard    Int      // 1-5
+  satisfaction          Int      // 1-5
+  likedMost             String?
+  couldBeImproved       String?
+  additionalComments    String?
+  submittedAt           DateTime @default(now())
+}
